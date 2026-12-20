@@ -8,8 +8,9 @@ import {Evaluator} from "../src/td/Evaluator.sol";
 import {IExerciseSolution} from "../src/td/IExerciseSolution.sol";
 import {IERC20Claimable} from "../src/interfaces/IERC20Claimable.sol";
 import {ExerciseSolution} from "../src/ExerciseSolution.sol";
+import {ExerciseSolutionToken} from "../src/ExerciseSolutionToken.sol";
 
-/// @notice Rejoue le TD en local, dans l'ordre où il sera fait sur Sepolia.
+/// @notice Rejoue le TD complet en local, dans l'ordre où il sera fait sur Sepolia.
 contract EvaluatorTest is Test {
     ERC20_102 td;
     ERC20Claimable claimable;
@@ -35,7 +36,6 @@ contract EvaluatorTest is Test {
         evaluator.ex1_claimedPoints();
         assertEq(points(), 5, "ex1");
 
-        // IExerciseSolution(address(...)) : ExerciseSolution n'implémente pas encore toute l'interface.
         solution = new ExerciseSolution(IERC20Claimable(address(claimable)));
         evaluator.submitExercise(IExerciseSolution(address(solution)));
         assertEq(points(), 6, "submit");
@@ -57,6 +57,38 @@ contract EvaluatorTest is Test {
         evaluator.ex6_depositTokens();
         assertEq(points(), 14, "ex6");
 
+        evaluator.ex7_createERC20();
+        assertEq(points(), 16, "ex7");
+
+        evaluator.ex8_depositAndMint();
+        assertEq(points(), 18, "ex8");
+
+        evaluator.ex9_withdrawAndBurn();
+        assertEq(points(), 20, "ex9");
+
         vm.stopPrank();
+
+        // Tous les exercices validés
+        for (uint256 i = 0; i <= 9; i++) {
+            assertTrue(evaluator.exerciseProgression(student, i));
+        }
+    }
+
+    function test_StrangerCannotMint() public {
+        solution = new ExerciseSolution(IERC20Claimable(address(claimable)));
+        ExerciseSolutionToken token = solution.depositToken();
+        vm.expectRevert(ExerciseSolutionToken.NotMinter.selector);
+        vm.prank(student);
+        token.mint(student, 1);
+    }
+
+    function test_StrangerCannotTransferFromWithoutAllowance() public {
+        solution = new ExerciseSolution(IERC20Claimable(address(claimable)));
+        vm.prank(student);
+        solution.claimTokensOnBehalf();
+        ExerciseSolutionToken token = solution.depositToken();
+        vm.expectRevert();
+        vm.prank(makeAddr("thief"));
+        token.transferFrom(student, makeAddr("thief"), 1);
     }
 }
