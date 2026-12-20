@@ -23,6 +23,13 @@ contract ExerciseSolution {
         tokensInCustody[msg.sender] += amount;
     }
 
+    /// @notice Dépose des ClaimableTokens : l'appelant doit d'abord faire approve(ExerciseSolution, amount).
+    function depositTokens(uint256 amount) external returns (uint256) {
+        claimable.safeTransferFrom(msg.sender, address(this), amount);
+        tokensInCustody[msg.sender] += amount;
+        return amount;
+    }
+
     /// @notice Rend à l'appelant des ClaimableTokens qu'il a en garde.
     function withdrawTokens(uint256 amount) external returns (uint256) {
         tokensInCustody[msg.sender] -= amount; // revert si solde insuffisant

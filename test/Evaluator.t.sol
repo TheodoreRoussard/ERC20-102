@@ -46,6 +46,17 @@ contract EvaluatorTest is Test {
         evaluator.ex3_withdrawFromContract();
         assertEq(points(), 10, "ex3");
 
+        claimable.approve(address(solution), 1);
+        evaluator.ex4_approvedExerciseSolution();
+        assertEq(points(), 11, "ex4");
+
+        claimable.approve(address(solution), 0);
+        evaluator.ex5_revokedExerciseSolution();
+        assertEq(points(), 12, "ex5");
+
+        evaluator.ex6_depositTokens();
+        assertEq(points(), 14, "ex6");
+
         vm.stopPrank();
     }
 }
