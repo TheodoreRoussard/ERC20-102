@@ -31,7 +31,8 @@ contract CompleteWorkshop is Script {
 
     function run() external {
         vm.startBroadcast();
-        address student = msg.sender;
+        // msg.sender n'est pas le wallet dans un script : on lit l'adresse qui signe le broadcast.
+        (, address student,) = vm.readCallers();
 
         // Setting Up
         CLAIMABLE.claimTokens();
